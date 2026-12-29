@@ -597,3 +597,5 @@ class AllCommands(commands.Cog):
             "Staff will assist you soon.\n"
             "Use $close to close this ticket."
         )
+async def setup(bot):
+    await bot.add_cog(AllCommands(bot))

@@ -1,15 +1,18 @@
+
 import os
 import discord
 from discord.ext import commands
 
+OWNER_ID = 1504060916575113307
 TOKEN = os.getenv("DISCORD_TOKEN")
+PREFIX = "$"
 
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
 bot = commands.Bot(
-    command_prefix="$",
+    command_prefix=PREFIX,
     intents=intents,
     help_command=None
 )
@@ -17,38 +20,42 @@ bot = commands.Bot(
 
 @bot.event
 async def on_ready():
-    print(f"NAYOA 2.0 SHOP online as {bot.user}")
+    print(f"NAYOA 2.0 online as {bot.user}")
 
 
 @bot.command(name="help")
 async def help_command(ctx):
     embed = discord.Embed(
-        title="NAYOA 2.0 SHOP — Commands",
+        title="NAYOA 2.0 COMMANDS",
+        description="Here are the available commands:",
         color=discord.Color.blue()
     )
 
-    commands_list = []
+    embed.add_field(
+        name="📢 Say System",
+        value=(
+            "`$say #channel message`\n"
+            "`$dm @user message`\n"
+            "`$sayhelp`"
+        ),
+        inline=False
+    )
 
-    for command in bot.commands:
-        if command.hidden or command.name == "help":
-            continue
-        commands_list.append(f"`{command.name}`")
+    embed.add_field(
+        name="⚙️ General",
+        value="`$help`",
+        inline=False
+    )
 
-    embed.description = "\n".join(sorted(commands_list))
     await ctx.send(embed=embed)
 
 
 async def main():
     if not TOKEN:
-        raise RuntimeError("DISCORD_TOKEN is missing.")
+        raise RuntimeError("DISCORD_TOKEN is missing!")
 
     async with bot:
-        await bot.load_extension("shop")
-        print("SHOP loaded!")
-
         await bot.load_extension("say")
-        print("SAY loaded!")
-        print("MAIN.PY UPDATED")
         await bot.start(TOKEN)
 
 

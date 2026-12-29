@@ -595,4 +595,5 @@ class AllCommands(commands.Cog):
         await channel.send(
             f"🎫 Welcome {ctx.author.mention}!\n"
             "Staff will assist you soon.\n"
-            "Use `$clo
+            "Use $close to close this ticket."
+        )

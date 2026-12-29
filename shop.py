@@ -454,4 +454,4 @@ class NayoaShop(commands.Cog):
         order_id, status = row
         if status not in ("open", "claimed"):
             return await ctx.send(f"This order is already **{status}**.")
-        self.db.execute("UPDATE orders SET status = 'completed' WHERE id = ?",
+        self.db.execute("UPDATE orders SET status = 'completed' WHERE id = ?")

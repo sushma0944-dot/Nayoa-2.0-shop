@@ -55,6 +55,7 @@ async def main():
 
     async with bot:
         await bot.load_extension("shop")
+        await bot.load_extension("say")
         await bot.start(TOKEN)
 
 

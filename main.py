@@ -48,7 +48,7 @@ async def main():
 
         await bot.load_extension("say")
         print("SAY loaded!")
-
+        print("MAIN.PY UPDATED")
         await bot.start(TOKEN)
 
 

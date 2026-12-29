@@ -3,7 +3,6 @@ import discord
 from discord.ext import commands
 
 TOKEN = os.getenv("DISCORD_TOKEN")
-OWNER_ID = 1504060916575113307
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -33,29 +32,23 @@ async def help_command(ctx):
     for command in bot.commands:
         if command.hidden or command.name == "help":
             continue
-        commands_list.append(f"`${command.name}`")
+        commands_list.append(f"`{command.name}`")
 
-    embed.description = "\n".join(commands_list)
-    embed.set_footer(text="NAYOA 2.0 SHOP")
+    embed.description = "\n".join(sorted(commands_list))
     await ctx.send(embed=embed)
-
-
-@bot.command(name="say")
-async def say_command(ctx, channel: discord.TextChannel, *, message: str):
-    if ctx.author.id != OWNER_ID:
-        return await ctx.send("❌ Owner only command.")
-
-    await channel.send(message)
-    await ctx.send("✅ Message sent.")
 
 
 async def main():
     if not TOKEN:
-        raise RuntimeError("Set the DISCORD_TOKEN environment variable.")
+        raise RuntimeError("DISCORD_TOKEN is missing.")
 
     async with bot:
         await bot.load_extension("shop")
+        print("SHOP loaded!")
+
         await bot.load_extension("say")
+        print("SAY loaded!")
+
         await bot.start(TOKEN)
 
 

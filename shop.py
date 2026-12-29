@@ -1,7 +1,6 @@
 import os
 import re
 import sqlite3
-from datetime import timedelta
 import asyncio
 import discord
 from discord.ext import commands
@@ -14,6 +13,7 @@ from discord.ext import commands
 DB_PATH = os.getenv("SHOP_DB_PATH", "nayoa_shop.sqlite3")
 CURRENCY = "SEVICE"
 STAFF_ROLE_ID = int(os.getenv("SHOP_STAFF_ROLE_ID", "0"))  # Optional; can also use $shopstaff @Role
+OWNER_ID = 1504060916575113307
 
 # Prices are stored as SEVICE. 1 SEVICE = 1M.
 CATALOG = {
@@ -88,7 +88,6 @@ CATALOG = {
 # Custom Titles and custom-price dungeon tiers are intentionally not listed as fixed-price items.
 # Staff can add a custom item with $shopadditem "Name" price.
 
-PRICE_CHART = "## 🏆 TITLES\n• All fruit awakening prices — 20M (must have the fruits)\n• Custom Titles — Custom Price Depending on Title\n• Raging Demon — 300M\n\n## 🍇 FRUIT SKILL TREE\n• Sand Fruit — 90M\n• Spider Fruit — 120M\n• Quake Fruit — 140M\n• Magma Fruit — 120M\n• Phoenix Fruit — 160M\n• Buddha Fruit — 170M\n• Gravity Fruit — 200M\n• Lightning Fruit — 220M\n• Control Fruit — 290M\n• Dough Fruit — 270M\n• Flame Fruit — 450M\n• Ice Fruit — 500M\n• Dark Fruit — 520M\n• Light Fruit — 550M\n• Eagle Fruit — 550M\n• Pain Fruit — 600M\n• Venom Fruit — 900M\n• Dragon Fruit — 1.2B\n\n## 💎 SHARDS\n• Yellow Shards — 20M (per 100)\n• Orange Shards — 30M (per 100)\n• Green Shards — 45M (per 100)\n• Blue Shards — 115M (per 10)\n• Prismatic Shards — 250M (per 1)\n\n## 📈 MASTERY\n**Without 2x Mastery**\n• Till 100 Mastery — 20M\n• Till 200 Mastery — 30M\n• Till 300 Mastery — 50M\n• Till 400 Mastery — 80M\n• Till 500 Mastery — 130M\n• Till 600 Mastery — 200M\n\n**With 2x Mastery**\n• Till 100 Mastery — 5M\n• Till 200 Mastery — 10M\n• Till 300 Mastery — 20M\n• Till 400 Mastery — 30M\n• Till 500 Mastery — 50M\n• Till 600 Mastery — 80M\n\n## 🔫 GUN MASTERY\n**Without 2x Mastery**\n• Till 200 Mastery — 40M\n• Till 300 Mastery — 80M\n• Till 400 Mastery — 100M\n• Till 500 Mastery — 200M\n• Till 600 Mastery — 300M\n\n**With 2x Mastery**\n• Till 200 Mastery — 30M\n• Till 300 Mastery — 50M\n• Till 400 Mastery — 70M\n• Till 500 Mastery — 100M\n• Till 600 Mastery — 150M\n\n## 📊 LEVELS\n• 100 Levels — 10M\n• 200 Levels — 20M\n• 300 Levels — 30M\n• 500 Levels — 60M\n• 1000 Levels — 150M\n• 1500 Levels — 300M\n• 2000 Levels — 600M\n• Max Level — 1.2B\n\n## 👑 BOSSES\n• Darkbeard — 60M\n• Indra — 60M\n• Dough King — 60M\n• Tyrant — 40M\n• Cake Prince — 30M\n• Soul Reaper — 60M\n\n## 🎣 RODS\n• Gold Rod — 60M\n• Shark Rod — 100M\n• Shell Rod — 600M\n\n## 👑 ADMIN PANEL\n• Gravity — 500M\n• Lightning — 600M\n• Pain — 600M\n• Eagle — 150M\n• Control — 1.2B\n\n## 🏰 DUNGEONS\n**Normal**\n• 1–3 Dungeons — 60M\n• 4–6 Dungeons — 80M\n• 7–14 Dungeons — 180M\n• 15–25 Dungeons — 630M\n• 26+ Dungeons — Custom Price\n\n**Hard**\n• 1–2 Dungeons — 80M\n• 3–6 Dungeons — 180M\n• 7–14 Dungeons — 250M\n• 15+ Dungeons — Custom Price\n\n**Insane**\n• 1–2 Dungeons — 180M\n• 3–6 Dungeons — 250M\n• 7–14 Dungeons — 630M\n• 15+ Dungeons — Custom Price\n\n## 🎒 ACCESSORIES\n• Levi Shield — 1.2B\n• Kitsune Mask — 100M\n• Kitsune Ribbon — 80M\n• Dino Hood — 60M\n• Bandana / Hunter's Cape (Colour of Choice) — 20M\n• All belts — 30M\n• Black Belt — 80M\n\n## 📦 ORDER RAIDS\n• 1 Raid — 10M\n• 2 Raids — 20M\n• 3–5 Raids — 60M\n• 6–8 Raids — 120M\n• 8–10 Raids — 150M\n• 10+ Raids — Custom Price\n\n## 🌊 SEA EVENTS\n• Mirage Island — 60M\n• Mirage + Blue Gear — 100M\n• Prehistoric Island (Without Carry) — 30M per island\n• Prehistoric Island (With Carry) — 60M per island\n• Leviathan (To Tiki) — 300M\n• Leviathan (To Hydra) — 350M\n• Kitsune Shrine — 30M per island\n\n## 💰 BELI\n**Without 2x Money Gamepass**\n• 5M Beli — 10M\n• 10M Beli — 30M\n• 15M Beli — 60M\n• 25M Beli — 120M\n• 35M Beli — 200M\n• 50M Beli — 600M\n\n**With 2x Money Gamepass**\n• 10M Beli — 10M\n• 15M Beli — 20M\n• 25M Beli — 40M\n• 35M Beli — 70M\n• 50M Beli — 150M\n\n## 🔫 GUNS\n**Without Materials**\n• Soul Guitar — 100M\n• Dragon Storm — 120M\n\n**With Materials**\n• Soul Guitar — 30M\n• Dragon Storm — Custom Depending on Belt Progress\n• Skull Guitar (From Start, No Level Grinding) — 60M\n\n## ⚔️ SWORDS\n• Yama — 30M\n• Tushita — 40M\n• TTK Swords — 30M (each sword)\n• TTK Full (From Start) — 170M\n• Shark Anchor (No Materials) — 150M\n• Dragon Heart — 60M\n• Fox Lamp — 600M\n• CDK — Custom According to Progress\n• Tushita Scrolls — 10M (each trial)\n• Yama Scrolls — 30M (each trial)\n• Darkblade V3 — 600M\n• Hollow Scythe — 40M per boss\n• Dark Dagger — 600M\n\n## 🥋 FIGHTING STYLES\n• Sanguine Art — 600M\n• Godhuman — 600M\n• Dragon Talon (From Start) — 90M\n• Electric Claw (From Start) — 60M\n• Death Step (From Start) — 60M\n\n## 🌀 HAKI SERVICES\n**Rare Haki**\n• Any Rare Colour — 10M\n• Every Rare Colour — 25M\n\n**Legendary Haki**\n• Pure Red — 25M\n• Snow White — 25M\n\n**Mythical Haki**\n• Rainbow Saviour — 15M\n• Kitsune — 120M\n\n## 🍓 BERRY SERVICES\n• Any 5 Berries — 15M\n\n# 𖣘 EMBERCORE — OFFICIAL PRICE LIST\n\n## ⚔️ TRIALS\n*Draco Race Not Included*\n• 1 Trial — 20M\n• 2 Trials — 30M\n• 3 Trials — 50M\n• 4 Trials — 80M\n**Training Charges:** Not included.\n• Regular Training — 20M\n\n## 📦 TRIAL PACKAGES\n• Max Package — 150M (No Training Included)\n• Max Race Package — 190M (Includes Training & Raids)\n\n## 🐉 DRACO TRIALS\n• 1 Trial — 100M\n• 2 Trials — 200M\n• 3 Trials — 300M\n• 4 Trials — 400M\n**Training Charges:** Not included.\n• Regular Training — 20M\n\n## 📦 DRACO TRIAL PACKAGES\n• Max Package — 470M (No Training Included)\n• Max Race Package — 540M (Includes Training & Raids)\n\n## ⚙️ DRACO UPGRADES\n• 1st Upgrade — 5M\n• 2nd Upgrade — 10M (From Starting)\n• 3rd Upgrade — 20M (From Starting)\n• 4th Upgrade — 40M (From Starting)\n• 5th Upgrade — 60M (From Starting)\n\n## 🐲 DRACO RACE\n• V1 (From Start) — 250M (Custom Depending on Belt Progress)\n• V2 — 20M\n• V3 — 30M\n• V4 (From Start) — 600M\n\n## 🧬 RACES\n**V1**\n• Cyborg — 100M\n• Ghoul — 100M\n\n**V2**\n• Every Race — 20M\n\n**V3**\n• Every Race — 10M\n• Ghoul V3 — 30M\n\n## 🔥 RAIDS\n• 1–5 Raids — 5M\n• 6–10 Raids — 10M\n• 11–13 Raids — 15M\n• 14–18 Raids — 20M\n• 19–27 Raids — 30M\n• 28–36 Raids — 60M\n• 37+ Raids — Custom Price\n⚠️ All Buddha Raid services include a 20% price increase on any raid package.\n\n## ⚡ ADVANCE RAIDS\n• 1–2 Raids — 10M\n• 3–4 Raids — 15M\n• 5 Raids — 20M\n• 6–7 Raids — 30M\n• 8–9 Raids — 60M\n• 10+ Raids — Custom Price\n\n**Currency:** 1 SEVICE = 1M.\n"
 
 class NayoaShop(commands.Cog):
     def __init__(self, bot):
@@ -256,6 +255,55 @@ class NayoaShop(commands.Cog):
         for start in range(0, len(embeds), 10):
             await ctx.send(embeds=embeds[start:start + 10])
 
+    @commands.command(name="price")
+    async def price(self, ctx, *, item_name: str = None):
+        """Show all fixed prices, or look up one exact item."""
+        if item_name:
+            found = self.get_price(item_name.strip().strip('"').strip("'"))
+            if not found:
+                return await ctx.send(
+                    "❌ Item not found. Use `$shop` to view the catalogue."
+                )
+            name, amount = found
+            embed = discord.Embed(
+                title="💰 NAYOA SHOP PRICE",
+                description=f"**{name}**\nPrice: **{amount:,} SEVICE**",
+                color=discord.Color.blue()
+            )
+            embed.set_footer(text="1 SEVICE = 1M")
+            return await ctx.send(embed=embed)
+
+        embeds = []
+        for category, items in CATALOG.items():
+            description = "\n".join(
+                f"**{name}** — `{amount:,} SEVICE`"
+                for name, amount in items
+            )
+            embed = discord.Embed(
+                title=f"💰 {category}",
+                description=description,
+                color=discord.Color.from_rgb(25, 55, 100)
+            )
+            embed.set_footer(text="1 SEVICE = 1M • Use $buy <exact item name>")
+            embeds.append(embed)
+
+        custom_items = self.db.execute(
+            "SELECT name, price FROM custom_items ORDER BY name COLLATE NOCASE"
+        ).fetchall()
+        if custom_items:
+            description = "\n".join(
+                f"**{name}** — `{amount:,} SEVICE`"
+                for name, amount in custom_items
+            )
+            embeds.append(discord.Embed(
+                title="🛍️ CUSTOM ITEMS",
+                description=description[:4000],
+                color=discord.Color.from_rgb(25, 55, 100)
+            ))
+
+        for start in range(0, len(embeds), 10):
+            await ctx.send(embeds=embeds[start:start + 10])
+
     @commands.command(name="balance", aliases=["bal"])
     async def balance(self, ctx, member: discord.Member = None):
         member = member or ctx.author
@@ -329,6 +377,21 @@ class NayoaShop(commands.Cog):
             color=discord.Color.blue()
         ))
 
+    @commands.command(name="say")
+    async def say(self, ctx, channel: discord.TextChannel, *, message: str):
+        """Owner-only: send a message through the bot in a chosen channel."""
+        if ctx.author.id != OWNER_ID:
+            return await ctx.send("❌ This command is owner-only.")
+
+        try:
+            await channel.send(message, allowed_mentions=discord.AllowedMentions.none())
+        except discord.Forbidden:
+            return await ctx.send("❌ I don't have permission to send messages in that channel.")
+        except discord.HTTPException:
+            return await ctx.send("❌ Discord couldn't send that message. Try again.")
+
+        await ctx.send(f"✅ Message sent to {channel.mention}.")
+
     @commands.command(name="shopstaff")
     @commands.has_guild_permissions(manage_guild=True)
     async def shopstaff(self, ctx, role: discord.Role):
@@ -391,54 +454,4 @@ class NayoaShop(commands.Cog):
         order_id, status = row
         if status not in ("open", "claimed"):
             return await ctx.send(f"This order is already **{status}**.")
-        self.db.execute("UPDATE orders SET status = 'completed' WHERE id = ?", (order_id,))
-        self.db.commit()
-        await ctx.send(f"Order **#{order_id}** marked completed. This ticket can now be closed by staff.")
-
-    @commands.command(name="close")
-    async def close(self, ctx):
-        if not self.is_staff(ctx.author):
-            return await ctx.send("Only configured shop staff can close shop tickets.")
-        row = self.db.execute(
-            "SELECT id, status FROM orders WHERE channel_id = ?", (ctx.channel.id,)
-        ).fetchone()
-        if not row:
-            return await ctx.send("This channel isn't a shop order ticket.")
-        order_id, _ = row
-        self.db.execute("UPDATE orders SET status = 'closed' WHERE id = ?", (order_id,))
-        self.db.commit()
-        await ctx.send("Closing this ticket in a few seconds.")
-        await asyncio.sleep(5)
-        await ctx.channel.delete(reason=f"Shop order #{order_id} closed by {ctx.author}")
-
-
-    @commands.command(name="price")
-    async def price(self, ctx):
-        """Display the complete official price chart."""
-        chart = PRICE_CHART
-        sections = chart.split("\n\n")
-        pages = []
-        current = ""
-        for section in sections:
-            candidate = section if not current else current + "\n\n" + section
-            if len(candidate) > 3900:
-                if current:
-                    pages.append(current)
-                current = section
-            else:
-                current = candidate
-        if current:
-            pages.append(current)
-
-        for index, page in enumerate(pages, start=1):
-            embed = discord.Embed(
-                title=f"🛒 NAYOA 2.0 — OFFICIAL PRICE LIST ({index}/{len(pages)})",
-                description=page,
-                color=discord.Color.from_rgb(25, 55, 100)
-            )
-            embed.set_footer(text="1 SEVICE = 1M • Prices are shown as provided")
-            await ctx.send(embed=embed)
-
-
-async def setup(bot):
-    await bot.add_cog(NayoaShop(bot))
+        self.db.execute("UPDATE orders SET status = 'completed' WHERE id = ?",

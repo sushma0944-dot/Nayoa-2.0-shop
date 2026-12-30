@@ -2,15 +2,19 @@
 import os
 import asyncio
 import discord
+import uvicorn
+
 from discord.ext import commands
+from api import app
 
 # =========================
-# NAYOA 2.0 CONFIG
+# NAYOA ULTRA CONFIG
 # =========================
 
 OWNER_ID = 1504060916575113307
 PREFIX = "$"
 TOKEN = os.getenv("DISCORD_TOKEN")
+PORT = int(os.getenv("PORT", "8000"))
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -22,15 +26,14 @@ bot = commands.Bot(
     help_command=None
 )
 
-
 # =========================
 # BOT EVENTS
 # =========================
 
 @bot.event
 async def on_ready():
-    print(f"✅ NAYOA 2.0 online as {bot.user}")
-    print(f"🌐 Connected to {len(bot.guilds)} servers")
+    print(f"NAYOA ULTRA online as {bot.user}")
+    print(f"Connected to {len(bot.guilds)} servers")
 
 
 # =========================
@@ -40,82 +43,62 @@ async def on_ready():
 @bot.command(name="help")
 async def help_command(ctx):
     embed = discord.Embed(
-        title="NAYOA 2.0 COMMANDS",
+        title="NAYOA ULTRA COMMANDS",
         description="Select a command category below.",
         color=discord.Color.blue()
     )
 
-    embed.add_field(
-        name="👑 Owner",
-        value="`$owner` `$announce` `$setstatus` `$serverlist` `$maintenance`",
-        inline=False
-    )
+    categories = {
+        "👑 Owner": "$owner $announce $setstatus $serverlist $maintenance",
+        "🛡️ Moderation": "$kick $ban $unban $clear $mute $unmute $warn $warnings $unwarn $slowmode $lock $unlock",
+        "🤖 AutoMod": "$blockword $unblockword $automodstatus",
+        "🎉 Fun": "$8ball $coinflip $roll $joke $rps $ship $hug",
+        "💤 AFK": "$afk",
+        "👤 Utility": "$avatar $userinfo $serverinfo $ping",
+        "📊 Community": "$poll $suggest $remindme",
+        "🎫 Tickets": "$ticket $claim $close $adduser $removeuser $rename $ticketinfo",
+        "📢 Say": "$say $dm $sayhelp"
+    }
 
-    embed.add_field(
-        name="🛡️ Moderation",
-        value="`$kick` `$ban` `$unban` `$clear` `$mute` `$unmute` `$warn` `$warnings` `$unwarn` `$slowmode` `$lock` `$unlock`",
-        inline=False
-    )
+    for name, commands_list in categories.items():
+        embed.add_field(
+            name=name,
+            value=f"`{commands_list}`",
+            inline=False
+        )
 
-    embed.add_field(
-        name="🤖 AutoMod",
-        value="`$blockword` `$unblockword` `$automodstatus`",
-        inline=False
-    )
-
-    embed.add_field(
-        name="🎉 Fun",
-        value="`$8ball` `$coinflip` `$roll` `$joke` `$rps` `$ship` `$hug`",
-        inline=False
-    )
-
-    embed.add_field(
-        name="💤 AFK",
-        value="`$afk`",
-        inline=False
-    )
-
-    embed.add_field(
-        name="👤 Utility",
-        value="`$avatar` `$userinfo` `$serverinfo` `$ping`",
-        inline=False
-    )
-
-    embed.add_field(
-        name="📊 Community",
-        value="`$poll` `$suggest` `$remindme`",
-        inline=False
-    )
-
-    embed.add_field(
-        name="🎫 Tickets",
-        value="`$ticket` `$claim` `$close` `$adduser` `$removeuser` `$rename` `$ticketinfo`",
-        inline=False
-    )
-
-    embed.add_field(
-        name="📢 Say",
-        value="`$say` `$dm` `$sayhelp`",
-        inline=False
-    )
-
-    embed.set_footer(text="NAYOA 2.0 | Developed for your server")
+    embed.set_footer(text="NAYOA ULTRA | Dashboard Edition")
     await ctx.send(embed=embed)
 
 
 # =========================
-# START BOT
+# START API + BOT
 # =========================
 
 async def main():
     if not TOKEN:
-        raise RuntimeError("DISCORD_TOKEN is missing from FadeHost!")
+        raise RuntimeError("DISCORD_TOKEN is missing!")
 
-    async with bot:
-        await bot.load_extension("say")
-        await bot.load_extension("allcommands")
-        await bot.load_extension("afk")
-        await bot.start(TOKEN)
+    config = uvicorn.Config(
+        app,
+        host="0.0.0.0",
+        port=PORT,
+        log_level="info"
+    )
+
+    server = uvicorn.Server(config)
+    api_task = asyncio.create_task(server.serve())
+
+    try:
+        async with bot:
+            await bot.load_extension("say")
+            await bot.load_extension("allcommands")
+            await bot.load_extension("afk")
+
+            await bot.start(TOKEN)
+    finally:
+        server.should_exit = True
+        await api_task
 
 
 if __name__ == "__main__":

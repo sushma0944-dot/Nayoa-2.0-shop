@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAYOA ULTRA Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090b18;color:#fff;
+ font-family:Arial,sans-serif;
+}
+.sidebar{
+ width:230px;position:fixed;inset:0 auto 0 0;
+ background:#101329;padding:25px 15px;
+ border-right:1px solid #252947;
+}
+.logo{font-size:23px;font-weight:bold;color:#a78bfa;margin-bottom:35px}
+.nav{
+ display:block;padding:13px;margin:7px 0;
+ border-radius:9px;color:#aaa;text-decoration:none;
+ cursor:pointer;
+}
+.nav:hover,.nav.active{background:#29234e;color:#c4b5fd}
+main{margin-left:230px;padding:30px}
+h1{margin-top:0;font-size:28px}
+.sub{color:#9298b5}
+.cards{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+ gap:17px;margin-top:25px
+}
+.card{
+ background:#151a32;border:1px solid #292e50;
+ padding:22px;border-radius:14px;
+}
+.card h3{color:#aaa;font-size:14px}
+.value{font-size:25px;font-weight:bold}
+.green{color:#4ade80}
+.purple{color:#a78bfa}
+button{
+ background:#7955e9;color:white;border:0;
+ border-radius:8px;padding:11px 17px;
+ cursor:pointer;font-weight:bold
+}
+button:hover{background:#6241c7}
+.section{display:none;margin-top:25px}
+.section.show{display:block}
+.setting{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:15px;
+ padding:16px 0;border-bottom:1px solid #292e50
+}
+input[type=checkbox]{width:19px;height:19px;accent-color:#9875ff}
+.note{color:#aab0cc;font-size:13px;margin-top:20px}
+@media(max-width:650px){
+ .sidebar{width:100%;height:auto;position:relative;padding:15px}
+ .logo{margin-bottom:12px}
+ main{margin:0;padding:20px}
+ .nav{display:inline-block;padding:9px}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+<div class="logo">✦ NAYOA ULTRA</div>
+<a class="nav active" onclick="show('home',this)">🏠 Overview</a>
+<a class="nav" onclick="show('modules',this)">⚙️ Modules</a>
+<a class="nav" onclick="show('moderation',this)">🛡️ Moderation</a>
+<a class="nav" onclick="show('giveaways',this)">🎉 Giveaways</a>
+<a class="nav" onclick="show('tickets',this)">🎫 Tickets</a>
+<a class="nav" onclick="show('about',this)">ℹ️ About</a>
+</aside>
+
+<main>
+<section id="home" class="section show">
+<h1>Dashboard Overview</h1>
+<p class="sub">Welcome to NAYOA ULTRA control panel.</p>
+
+<div class="cards">
+<div class="card">
+<h3>BOT STATUS</h3>
+<div class="value green" id="status">Checking...</div>
+</div>
+<div class="card">
+<h3>BOT NAME</h3>
+<div class="value purple">NAYOA ULTRA</div>
+</div>
+<div class="card">
+<h3>API STATUS</h3>
+<div class="value" id="apiStatus">Checking...</div>
+</div>
+</div>
+<p class="note">Dashboard preview. Secure Discord login and live bot controls are not connected yet.</p>
+</section>
+
+<section id="modules" class="section">
+<h1>Bot Modules</h1>
+<p class="sub">Module control interface preview.</p>
+<div class="card">
+<div class="setting">AFK System <input type="checkbox" checked></div>
+<div class="setting">Ticket System <input type="checkbox" checked></div>
+<div class="setting">Giveaway System <input type="checkbox" checked></div>
+<div class="setting">Moderation <input type="checkbox" checked></div>
+<div class="setting">Welcome System <input type="checkbox"></div>
+<p class="note">These switches are currently visual only. They do not change your Discord bot.</p>
+</div>
+</section>
+
+<section id="moderation" class="section">
+<h1>Moderation</h1>
+<div class="card">
+<div class="setting">Anti-Spam <input type="checkbox" checked></div>
+<div class="setting">Anti-Link <input type="checkbox"></div>
+<div class="setting">Auto-Mod <input type="checkbox" checked></div>
+</div>
+</section>
+
+<section id="giveaways" class="section">
+<h1>Giveaway Settings</h1>
+<div class="card">
+<div class="setting">Giveaway Module <input type="checkbox" checked></div>
+<p class="sub">Manage giveaways using your Discord bot commands.</p>
+</div>
+</section>
+
+<section id="tickets" class="section">
+<h1>Ticket Settings</h1>
+<div class="card">
+<div class="setting">Ticket System <input type="checkbox" checked></div>
+<p class="sub">Ticket management settings preview.</p>
+</div>
+</section>
+
+<section id="about" class="section">
+<h1>About NAYOA ULTRA</h1>
+<div class="card">
+<h2>NAYOA ULTRA</h2>
+<p>Discord server management and moderation dashboard.</p>
+<p class="sub">Version 2.0</p>
+</div>
+</section>
+</main>
+
+<script>
+function show(id,element){
+ document.querySelectorAll('.section').forEach(s=>s.classList.remove('show'));
+ document.getElementById(id).classList.add('show');
+ document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+ element.classList.add('active');
+}
+
+async function checkAPI(){
+ try{
+  const response=await fetch('https://nayoa-ultra-api.onrender.com/');
+  if(!response.ok) throw new Error();
+  const data=await response.json();
+  document.getElementById('apiStatus').textContent='Online';
+  document.getElementById('status').textContent='API Online';
+ }catch(error){
+  document.getElementById('apiStatus').textContent='Offline';
+  document.getElementById('status').textContent='Unknown';
+ }
+}
+checkAPI();
+</script>
+</body>
+</html>

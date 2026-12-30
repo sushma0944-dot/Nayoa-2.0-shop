@@ -3,22 +3,27 @@ import discord
 from discord.ext import commands
 
 
-OWNER_ID = 1504060916575113307
-
-
 class AFK(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.afk_users = {}
 
     @commands.command(name="afk")
-    async def afk(self, ctx, *, reason="No reason provided"):
-        self.afk_users[ctx.author.id] = reason
+    async def afk(self, ctx, *, reason="AFK"):
+        self.afk_users[ctx.author.id] = {
+            "reason": reason,
+            "time": discord.utils.utcnow()
+        }
 
-        await ctx.send(
-            f"💤 **{ctx.author.display_name} is now AFK!**\n"
-            f"Reason: {reason}"
+        embed = discord.Embed(
+            title="💤 AFK Activated",
+            description=f"{ctx.author.mention} is now AFK.",
+            color=discord.Color.orange()
         )
+        embed.add_field(name="Reason", value=reason)
+        embed.set_footer(text="NAYOA ULTRA AFK SYSTEM")
+
+        await ctx.send(embed=embed)
 
     @commands.Cog.listener()
     async def on_message(self, message):
@@ -27,36 +32,52 @@ class AFK(commands.Cog):
 
         user_id = message.author.id
 
-        # Detect owner returning in a ticket
-        if user_id == OWNER_ID and user_id in self.afk_users:
-            channel_name = message.channel.name.lower()
+        # Welcome back when an AFK user sends a message
+        if user_id in self.afk_users:
+            data = self.afk_users.pop(user_id)
 
-            if "ticket" in channel_name:
-                del self.afk_users[user_id]
+            duration = discord.utils.utcnow() - data["time"]
+            days = duration.days
+            hours, remainder = divmod(duration.seconds, 3600)
+            minutes, seconds = divmod(remainder, 60)
 
-                await message.channel.send(
-                    f"👋 Welcome back, {message.author.mention}! "
-                    "You're no longer AFK. 🥀"
+            embed = discord.Embed(
+                title="👋 Welcome Back!",
+                description=f"{message.author.mention} is no longer AFK.",
+                color=discord.Color.green()
+            )
+            embed.add_field(
+                name="💤 AFK Duration",
+                value=f"{days}d {hours}h {minutes}m {seconds}s",
+                inline=False
+            )
+            embed.add_field(
+                name="📝 Previous Reason",
+                value=data["reason"],
+                inline=False
+            )
+            embed.set_footer(text="NAYOA ULTRA • AFK SYSTEM")
+
+            await message.channel.send(embed=embed)
+            return
+
+        # Notify members when they mention someone AFK
+        for user in message.mentions:
+            if user.id in self.afk_users:
+                data = self.afk_users[user.id]
+
+                embed = discord.Embed(
+                    title="💤 User is AFK",
+                    description=f"{user.mention} is currently AFK.",
+                    color=discord.Color.orange()
+                )
+                embed.add_field(
+                    name="Reason",
+                    value=data["reason"],
+                    inline=False
                 )
 
-        # Notify when someone mentions an AFK user
-        for mentioned_user in message.mentions:
-            if mentioned_user.id in self.afk_users:
-                reason = self.afk_users[mentioned_user.id]
-
-                await message.channel.send(
-                    f"💤 {mentioned_user.display_name} is currently AFK.\n"
-                    f"Reason: {reason}"
-                )
-
-    @commands.command(name="afkhelp")
-    async def afkhelp(self, ctx):
-        await ctx.send(
-            "**💤 AFK SYSTEM**\n"
-            "`$afk [reason]` - Set yourself AFK.\n"
-            "When you send a message in a ticket, "
-            "the bot announces your return."
-        )
+                await message.channel.send(embed=embed)
 
 
 async def setup(bot):

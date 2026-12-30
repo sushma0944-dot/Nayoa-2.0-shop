@@ -93,6 +93,7 @@ async def main():
         async with bot:
             await bot.load_extension("say")
             await bot.load_extension("allcommands")
+            await bot.load_extension("ai")
 
             await bot.start(TOKEN)
     finally:
